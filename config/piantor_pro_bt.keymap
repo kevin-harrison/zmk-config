@@ -1,6 +1,5 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
- *
+ * Piantor Pro BT keymap, ported from a Keebart Studio export.
  * SPDX-License-Identifier: MIT
  */
 
@@ -9,118 +8,116 @@
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/rgb.h>
 
+#define BASE 0
+#define SYM  1
+#define NAV  2
+#define SYS  3
+#define NUM  4
+
+// Hyper = Ctrl+Shift+Alt+Cmd, Meh = Ctrl+Shift+Alt (window-manager shortcuts)
+#define HYPER(k) LC(LS(LA(LG(k))))
+#define MEH(k)   LC(LS(LA(k)))
+
+// Sticky Shift releases as soon as the next key goes down, so fast rolls
+// don't capitalise two letters ("THe").
+&sk {
+    quick-release;
+};
+
 / {
     chosen {
         zmk,physical-layout = &default_layout;
     };
-};
 
-/ {
+    behaviors {
+        // Home-row Cmd (a, o). Tap-preferred with a long term so normal
+        // presses never become the modifier; mid-word presses (within 150 ms of the
+        // previous key) are always taps. Tap-then-hold repeats the letter.
+        ht_mod: hold_tap_mod {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "tap-preferred";
+            tapping-term-ms = <280>;
+            quick-tap-ms = <175>;
+            require-prior-idle-ms = <150>;
+            bindings = <&kp>, <&kp>;
+        };
+
+        // Bottom-row mods (z/x Ctrl/Alt, ./ Alt/Ctrl). More lenient than ht_mod:
+        // balanced = tap another key inside the hold -> modifier immediately
+        // (fast Ctrl+Q / Ctrl+I / Ctrl+O), while rolls that release this key first stay letters.
+        ht_mod_fast: hold_tap_mod_fast {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <175>;
+            require-prior-idle-ms = <100>;
+            bindings = <&kp>, <&kp>;
+        };
+
+        // Layer on hold, key on tap (Tab/Num, Space/Nav, Enter/Sym). Balanced = permissive hold:
+        // press+release another key inside the hold -> layer.
+        lt_bal: layer_tap_balanced {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            bindings = <&mo>, <&kp>;
+        };
+    };
+
     keymap {
         compatible = "zmk,keymap";
 
-        default_layer {
-            display-name = "QWERTY";
-            // --------------------------------------------------------------------------------
-            // |  TAB |  Q  |  W  |  E  |  R  |  T  |  Y  |  U   |  I  |  O  |  P  | BSPC |
-            // | CTRL |  A  |  S  |  D  |  F  |  G  |  H  |  J   |  K  |  L  |  ;  |  '   |
-            // | SHFT |  Z  |  X  |  C  |  V  |  B  |  N  |  M   |  ,  |  .  |  /  | ESC  |
-            //                    | GUI | LWR | SPC | ENT | RSE  | ALT |
+        base_layer {
+            display-name = "Base";
             bindings = <
-                &kp TAB   &kp Q &kp W &kp E &kp R &kp T &kp Y &kp U  &kp I     &kp O   &kp P    &kp BSPC
-                &kp LCTRL &kp A &kp S &kp D &kp F &kp G &kp H &kp J  &kp K     &kp L   &kp SEMI &kp SQT
-                &kp LSHFT &kp Z &kp X &kp C &kp V &kp B &kp N &kp M  &kp COMMA &kp DOT &kp FSLH &kp ESC
-                               &kp LGUI &mo 1 &kp SPACE &kp RET &mo 2 &kp RALT
+                &mo SYS           &kp Q             &kp W             &kp F             &kp P             &kp B             &kp J             &kp L             &kp U             &kp Y             &kp SEMI          &kp DEL
+                &kp ESC           &ht_mod LGUI A    &kp R             &kp S             &kp T             &kp G             &kp M             &kp N             &kp E             &kp I             &ht_mod RGUI O    &kp UNDER
+                &none             &ht_mod_fast LCTRL Z &ht_mod_fast LALT X  &kp C             &kp D             &kp V             &kp K             &kp H             &kp COMMA         &ht_mod_fast RALT DOT &ht_mod_fast RCTRL FSLH &none
+                                                                      &lt_bal NUM TAB   &lt_bal NAV SPACE &sk LSHFT         &sk RSHFT         &lt_bal SYM RET   &kp BSPC
             >;
         };
 
-        lower_layer {
-            display-name = "NUMBER";
-            // -----------------------------------------------------------------------------------------
-            // |  TAB |  1  |  2  |  3  |  4  |  5    |  6  |  7  |  8  |  9  |  0  | BSPC |
-            // | CTRL | BT1 | BT2 | BT3 | BT4 | BT5   | LFT | DWN |  UP | RGT |     |      |
-            // | SHFT | BTCR| RGB | RST | BOOT| Unlock|     |     |     |     |     |      |
-            //                    | GUI |     | SPC   | ENT |     | ALT |
+        symbols_layer {
+            display-name = "Symbols";
             bindings = <
-                &kp TAB   &kp N1       &kp N2          &kp N3       &kp N4       &kp N5         &kp N6   &kp N7   &kp N8 &kp N9    &kp N0 &kp BSPC
-                &kp LCTRL &bt BT_SEL 0 &bt BT_SEL 1    &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4   &kp LEFT &kp DOWN &kp UP &kp RIGHT &trans &trans
-                &kp LSHFT &bt BT_CLR   &rgb_ug RGB_TOG &sys_reset   &bootloader  &studio_unlock &trans   &trans   &trans &trans    &trans &trans
-                                                       &kp LGUI     &trans       &kp SPACE      &kp LGUI &trans   &kp SPACE
+                &trans    &kp PRCNT &kp LBKT  &kp RBKT  &kp COLON &kp DLLR  &trans    &kp DQT   &kp LT    &kp GT    &kp N0    &trans
+                &trans    &kp QMARK &kp LPAR  &kp RPAR  &kp SEMI  &kp PIPE  &kp HASH  &kp EQUAL &kp PLUS  &kp MINUS &kp EXCL  &trans
+                &trans    &kp AT    &kp LBRC  &kp RBRC  &kp AMPS  &kp TILDE &kp GRAVE &kp BSLH  &kp ASTRK &kp FSLH  &kp CARET &trans
+                                              &trans    &trans    &trans    &trans    &trans    &trans
             >;
         };
 
-        raise_layer {
-            display-name = "SYMBOL";
-            // -----------------------------------------------------------------------------------------
-            // |  TAB |  !  |  @  |  #  |  $  |  %  |  ^  |  &  |  *  |  (  |  )  | BSPC |
-            // | CTRL | HUD | HUI |     |     |     |  -  |  =  |  [  |  ]  |  \  |  `   |
-            // | SHFT |     |     |     |     |     |  _  |  +  |  {  |  }  | "|" |  ~   |
-            //                    | GUI |     | SPC | ENT |     | ALT |
+        navigation_layer {
+            display-name = "Navigation";
             bindings = <
-                &kp  TAB  &kp EXCL        &kp AT          &kp HASH &kp DLLR &kp PRCNT &kp CARET &kp AMPS  &kp ASTRK &kp LPAR &kp RPAR &kp BSPC
-                &kp LCTRL &rgb_ug RGB_HUD &rgb_ug RGB_HUI &trans   &trans   &trans    &kp MINUS &kp EQUAL &kp LBKT  &kp RBKT &kp BSLH &kp GRAVE
-                &kp LSHFT &trans          &trans          &trans   &trans   &trans    &kp UNDER &kp PLUS  &kp LBRC  &kp RBRC &kp PIPE &kp TILDE
-                                                          &kp LGUI &trans   &kp SPACE &kp RET   &trans   &kp RALT
+                &trans         &none          &none          &none          &none          &none          &none          &none          &none          &none          &none          &trans
+                &trans         &kp HYPER(A)   &kp HYPER(R)   &kp HYPER(S)   &kp HYPER(T)   &none          &kp LEFT       &kp DOWN       &kp UP         &kp RIGHT      &none          &trans
+                &trans         &kp RG(TAB)    &kp MEH(TAB)   &kp MEH(LEFT)  &kp MEH(RIGHT) &none          &none          &none          &none          &none          &none          &trans
+                                                             &trans         &trans         &trans         &trans         &trans         &trans
             >;
         };
 
-        extra_layer_1 {
-            display-name = "EXTRA 1";
+        system_layer {
+            display-name = "System";
             bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
+                &kp F1          &kp F2          &kp F3          &kp F4          &kp F5          &kp F6          &kp F7          &kp F8          &kp F9          &kp F10         &kp F11         &kp F12
+                &bt BT_SEL 0    &bt BT_SEL 1    &bt BT_SEL 2    &bt BT_SEL 3    &bt BT_SEL 4    &bt BT_CLR      &kp C_VOL_DN    &kp C_MUTE      &kp C_VOL_UP    &kp C_BRI_DN    &kp C_BRI_UP    &rgb_ug RGB_TOG
+                &bt BT_PRV      &bt BT_NXT      &studio_unlock  &none           &rgb_ug RGB_BRD &rgb_ug RGB_BRI &kp C_PREV      &kp C_PP        &kp C_NEXT      &kp HOME        &kp END         &kp INS
+                                                                &trans          &trans          &trans          &trans          &trans          &trans
             >;
         };
 
-        extra_layer_2 {
-            display-name = "EXTRA 2";
+        number_layer {
+            display-name = "Number";
+            // Left side transparent so Ctrl (z) / Cmd (a) holds still work with digits.
             bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
-            >;
-        };
-
-        extra_layer_3 {
-            display-name = "EXTRA 3";
-            bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
-            >;
-        };
-
-        extra_layer_4 {
-            display-name = "EXTRA 4";
-            bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
-            >;
-        };
-
-        extra_layer_5 {
-            display-name = "EXTRA 5";
-            bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
-            >;
-        };
-
-        extra_layer_6 {
-            display-name = "EXTRA 6";
-            bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
+                &trans &trans &trans &trans &trans &trans &none  &kp N4 &kp N5 &kp N6 &none  &none
+                &trans &trans &trans &trans &trans &trans &none  &kp N1 &kp N2 &kp N3 &kp N0 &none
+                &trans &trans &trans &trans &trans &trans &none  &kp N7 &kp N8 &kp N9 &none  &none
+                                     &trans &trans &trans &trans &trans &trans
             >;
         };
     };
