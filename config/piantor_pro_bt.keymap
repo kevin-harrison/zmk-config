@@ -30,20 +30,7 @@
     };
 
     behaviors {
-        // Home-row Cmd (a, o). Tap-preferred with a long term so normal
-        // presses never become the modifier; mid-word presses (within 150 ms of the
-        // previous key) are always taps. Tap-then-hold repeats the letter.
-        ht_mod: hold_tap_mod {
-            compatible = "zmk,behavior-hold-tap";
-            #binding-cells = <2>;
-            flavor = "tap-preferred";
-            tapping-term-ms = <280>;
-            quick-tap-ms = <175>;
-            require-prior-idle-ms = <150>;
-            bindings = <&kp>, <&kp>;
-        };
-
-        // Bottom-row mods (z/x Ctrl/Alt, ./ Alt/Ctrl). More lenient than ht_mod:
+        // Bottom-row mods (z/x Ctrl/Alt, ./ Alt/Ctrl). Balanced:
         // balanced = tap another key inside the hold -> modifier immediately
         // (fast Ctrl+Q / Ctrl+I / Ctrl+O), while rolls that release this key first stay letters.
         ht_mod_fast: hold_tap_mod_fast {
@@ -74,7 +61,7 @@
             display-name = "Base";
             bindings = <
                 &mo SYS           &kp Q             &kp W             &kp F             &kp P             &kp B             &kp J             &kp L             &kp U             &kp Y             &kp SEMI          &kp DEL
-                &kp ESC           &ht_mod LGUI A    &kp R             &kp S             &kp T             &kp G             &kp M             &kp N             &kp E             &kp I             &ht_mod RGUI O    &kp UNDER
+                &kp ESC           &kp A             &kp R             &kp S             &kp T             &kp G             &kp M             &kp N             &kp E             &kp I             &kp O             &kp UNDER
                 &none             &ht_mod_fast LCTRL Z &ht_mod_fast LALT X  &kp C             &kp D             &kp V             &kp K             &kp H             &kp COMMA         &ht_mod_fast RALT DOT &ht_mod_fast RCTRL FSLH &none
                                                                       &lt_bal NUM TAB   &lt_bal NAV SPACE &sk LSHFT         &sk RSHFT         &lt_bal SYM RET   &kp BSPC
             >;
@@ -94,8 +81,8 @@
             display-name = "Navigation";
             bindings = <
                 &trans         &none          &none          &none          &none          &none          &none          &none          &none          &none          &none          &trans
-                &trans         &kp HYPER(A)   &kp HYPER(R)   &kp HYPER(S)   &kp HYPER(T)   &none          &kp LEFT       &kp DOWN       &kp UP         &kp RIGHT      &none          &trans
-                &trans         &kp RG(TAB)    &kp MEH(TAB)   &kp MEH(LEFT)  &kp MEH(RIGHT) &none          &none          &none          &none          &none          &none          &trans
+                &trans         &sk LGUI       &kp HYPER(A)   &kp HYPER(S)   &kp HYPER(T)   &none          &kp LEFT       &kp DOWN       &kp UP         &kp RIGHT      &sk RGUI       &trans
+                &trans         &kp RG(TAB)    &kp MEH(TAB)   &kp MEH(LEFT)  &kp MEH(RIGHT) &none          &none          &kp LC(Q)       &none          &none          &none          &trans
                                                              &trans         &trans         &trans         &trans         &trans         &trans
             >;
         };
@@ -115,7 +102,7 @@
             // Left side transparent so Ctrl (z) / Cmd (a) holds still work with digits.
             bindings = <
                 &trans &trans &trans &trans &trans &trans &none  &kp N4 &kp N5 &kp N6 &none  &none
-                &trans &trans &trans &trans &trans &trans &none  &kp N1 &kp N2 &kp N3 &kp N0 &none
+                &trans &trans &trans &trans &trans &trans &none  &kp N0 &kp N1 &kp N2 &kp N3 &none
                 &trans &trans &trans &trans &trans &trans &none  &kp N7 &kp N8 &kp N9 &none  &none
                                      &trans &trans &trans &trans &trans &trans
             >;
